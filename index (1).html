@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>决策表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F6F8; --surface:#FFFFFF; --ink:#181B22; --muted:#6A7180;
+    --line:#E6E8EC; --line-soft:#EEF0F3; --accent:#0F766E; --accent-soft:#E1F0ED;
+    --accent-ink:#0A574F; --danger:#B4423A; --shadow:0 1px 2px rgba(20,24,33,.04);
+    --bar-track:#ECEEF1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#13151A; --surface:#1B1E25; --ink:#ECEEF2; --muted:#99A0AC;
+      --line:#2A2E37; --line-soft:#23272F; --accent:#2DD4BF; --accent-soft:#123B36;
+      --accent-ink:#7FE9DA; --danger:#E0726A; --shadow:none; --bar-track:#262A33;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+    line-height:1.6; font-size:15px;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:40px 20px 80px}
+  .eyebrow{font-family:'Space Grotesk',sans-serif; font-size:12px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--accent-ink); margin:0 0 8px}
+  .title-input{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:30px; color:var(--ink);
+    border:none; background:transparent; width:100%; padding:2px 0; margin:0 0 4px;
+    border-bottom:2px solid transparent;
+  }
+  .title-input:hover{border-bottom-color:var(--line)}
+  .title-input:focus{outline:none; border-bottom-color:var(--accent)}
+  .sub{color:var(--muted); margin:0 0 22px; font-size:14px}
+  .toolbar{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px}
+  button{
+    font-family:inherit; font-size:13px; color:var(--ink); cursor:pointer;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px;
+    padding:8px 12px; display:inline-flex; align-items:center; gap:6px; transition:.12s;
+  }
+  button:hover{border-color:var(--accent); color:var(--accent-ink)}
+  button:active{transform:scale(.98)}
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  button.primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+  button.primary:hover{filter:brightness(1.06); color:#fff}
+  .table-scroll{overflow-x:auto; border:1px solid var(--line); border-radius:14px;
+    background:var(--surface); box-shadow:var(--shadow)}
+  table{border-collapse:collapse; width:100%; min-width:520px}
+  th,td{padding:12px 14px; text-align:left; vertical-align:middle; border-bottom:1px solid var(--line-soft)}
+  thead th{position:relative; font-weight:500; font-size:13px; color:var(--muted);
+    border-bottom:1px solid var(--line); vertical-align:bottom}
+  .corner{width:46%}
+  .opt-col{min-width:130px}
+  .opt-head{display:flex; align-items:center; gap:6px}
+  .name-input{font-family:inherit; font-size:14px; color:var(--ink); font-weight:500;
+    border:1px solid transparent; background:transparent; border-radius:6px; padding:5px 7px; width:100%}
+  .name-input:hover{border-color:var(--line)}
+  .name-input:focus{outline:none; border-color:var(--accent); background:var(--bg)}
+  .factor-cell{display:flex; flex-direction:column; gap:6px}
+  .weight-row{display:flex; align-items:center; gap:7px}
+  .weight-row label{font-size:12px; color:var(--muted); white-space:nowrap}
+  input[type=number]{
+    font-family:'Space Grotesk',sans-serif; font-size:14px; color:var(--ink);
+    border:1px solid var(--line); background:var(--surface); border-radius:7px;
+    padding:6px 8px; width:58px; text-align:center;
+  }
+  input[type=number]:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  td.score{text-align:center}
+  td.score input{width:56px}
+  .del{border:none; background:transparent; color:var(--muted); padding:4px; border-radius:6px;
+    font-size:15px; line-height:1; flex:0 0 auto}
+  .del:hover{color:var(--danger); background:transparent}
+  thead th.win, tfoot td.win{color:var(--accent-ink)}
+  thead th.win .name-input{color:var(--accent-ink)}
+  th.win::after{content:""; position:absolute; left:8px; right:8px; bottom:-1px; height:2px; background:var(--accent)}
+  tfoot td{border-top:1px solid var(--line); border-bottom:none; font-size:13px; color:var(--muted)}
+  tfoot td.total-cell{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:20px;
+    color:var(--ink); font-variant-numeric:tabular-nums}
+  tfoot td.total-cell.win{color:var(--accent-ink)}
+  .total-cell small{display:block; font-family:'Inter',sans-serif; font-weight:400; font-size:11px; color:var(--muted)}
+  .board{margin-top:26px}
+  .board h2{font-family:'Space Grotesk',sans-serif; font-weight:500; font-size:15px; margin:0 0 14px;
+    color:var(--ink); display:flex; align-items:center; gap:8px}
+  .verdict{font-size:14px}
+  .verdict b{font-weight:500}
+  .bar-row{display:grid; grid-template-columns:minmax(96px,1fr) 3fr auto; align-items:center; gap:12px; margin:10px 0}
+  .bar-name{font-size:13px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bar-track{height:14px; background:var(--bar-track); border-radius:7px; overflow:hidden}
+  .bar-fill{height:100%; background:var(--line); border-radius:7px; transition:width .35s ease}
+  .bar-fill.win{background:var(--accent)}
+  .bar-val{font-family:'Space Grotesk',sans-serif; font-weight:500; font-size:14px; min-width:64px; text-align:right;
+    font-variant-numeric:tabular-nums; color:var(--ink)}
+  .empty{padding:34px; text-align:center; color:var(--muted); font-size:14px}
+  .footnote{margin-top:30px; font-size:12px; color:var(--muted); line-height:1.7}
+  .footnote code{background:var(--line-soft); padding:1px 5px; border-radius:4px; font-size:11px}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+  @media (max-width:560px){
+    .title-input{font-size:24px}
+    .bar-row{grid-template-columns:1fr; gap:4px}
+    .bar-val{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">加权决策</p>
+  <input class="title-input" id="title" aria-label="决策表标题" value="决策表">
+  <p class="sub">每个因素设一个权重（0–10），给每个选项打分（1–5），底部自动算出加权总分。所有内容都可编辑。</p>
+
+  <div class="toolbar">
+    <button class="primary" id="addFactor"><span aria-hidden="true">＋</span> 加一行因素</button>
+    <button id="addOption"><span aria-hidden="true">＋</span> 加一列选项</button>
+    <button id="exportBtn">导出配置</button>
+    <button id="importBtn">导入配置</button>
+    <button id="resetBtn">重置为示例</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+  </div>
+
+  <div class="table-scroll">
+    <table id="matrix" aria-label="加权决策矩阵"></table>
+  </div>
+
+  <div class="board">
+    <h2>结果</h2>
+    <p class="verdict" id="verdict"></p>
+    <div id="bars"></div>
+  </div>
+
+  <p class="footnote">
+    数据只存在你的浏览器里（自动保存），刷新不丢；想换设备或备份就用「导出配置」存成 <code>.json</code>，在别处「导入配置」即可。
+    部署到 GitHub Pages：把本文件命名为 <code>index.html</code> 推到仓库，在 Settings → Pages 选好分支即可访问。
+  </p>
+</div>
+
+<script>
+var STORE_KEY = 'decision-matrix-v2';
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function clampW(v){ v = +v; if(isNaN(v)) v = 0; return Math.max(0, Math.min(10, v)); }
+function clampS(v){ v = +v; if(isNaN(v)) v = 0; return Math.max(0, Math.min(5, v)); }
+
+function seed(){
+  var f = [
+    {id:'f1', name:'价格 / 成本', weight:6},
+    {id:'f2', name:'质量', weight:8},
+    {id:'f3', name:'便利性', weight:5}
+  ];
+  var o = [{id:'o1', name:'方案 A'}, {id:'o2', name:'方案 B'}];
+  var sc = {
+    'f1|o1':4,'f1|o2':3, 'f2|o1':3,'f2|o2':5, 'f3|o1':4,'f3|o2':3
+  };
+  return {title:'决策表', factors:f, options:o, scores:sc};
+}
+
+var state = load();
+
+function load(){
+  try{ var s = localStorage.getItem(STORE_KEY); if(s) return JSON.parse(s); }catch(e){}
+  return seed();
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+
+var matrixEl = document.getElementById('matrix');
+var barsEl = document.getElementById('bars');
+var verdictEl = document.getElementById('verdict');
+var titleEl = document.getElementById('title');
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderMatrix(){
+  titleEl.value = state.title;
+  if(!state.factors.length || !state.options.length){
+    matrixEl.innerHTML = '<tbody><tr><td class="empty">至少需要一行因素和一列选项。用上面的按钮添加。</td></tr></tbody>';
+    barsEl.innerHTML = ''; verdictEl.textContent = '';
+    return;
+  }
+  var html = '<thead><tr><th class="corner">因素 / 权重</th>';
+  state.options.forEach(function(o){
+    html += '<th class="opt-col" data-ohead="'+o.id+'"><div class="opt-head">'
+      + '<input class="name-input" data-k="oname" data-oid="'+o.id+'" value="'+esc(o.name)+'" aria-label="选项名称">'
+      + '<button class="del" data-act="delOption" data-oid="'+o.id+'" aria-label="删除该选项" title="删除此列">✕</button>'
+      + '</div></th>';
+  });
+  html += '</tr></thead><tbody>';
+  state.factors.forEach(function(f){
+    html += '<tr><td><div class="factor-cell">'
+      + '<div style="display:flex;align-items:center;gap:6px;">'
+      + '<input class="name-input" data-k="fname" data-fid="'+f.id+'" value="'+esc(f.name)+'" aria-label="因素名称">'
+      + '<button class="del" data-act="delFactor" data-fid="'+f.id+'" aria-label="删除该因素" title="删除此行">✕</button>'
+      + '</div>'
+      + '<div class="weight-row"><label>权重</label>'
+      + '<input type="number" min="0" max="10" step="1" data-k="fweight" data-fid="'+f.id+'" value="'+clampW(f.weight)+'" aria-label="权重 0 到 10"></div>'
+      + '</div></td>';
+    state.options.forEach(function(o){
+      var key = f.id+'|'+o.id;
+      var v = state.scores[key]; if(v===undefined) v = 3;
+      html += '<td class="score"><input type="number" min="1" max="5" step="1" data-k="score" data-key="'+key+'" value="'+clampS(v)+'" aria-label="评分 1 到 5"></td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody><tfoot><tr><td>加权总分</td>';
+  state.options.forEach(function(o){
+    html += '<td class="total-cell" data-ofoot="'+o.id+'">0</td>';
+  });
+  html += '</tr></tfoot>';
+  matrixEl.innerHTML = html;
+  recompute();
+}
+
+function recompute(){
+  if(!state.factors.length || !state.options.length){ barsEl.innerHTML=''; verdictEl.textContent=''; return; }
+  var sumW = state.factors.reduce(function(a,f){ return a + clampW(f.weight); }, 0);
+  var maxPossible = sumW * 5;
+  var totals = state.options.map(function(o){
+    var t = 0;
+    state.factors.forEach(function(f){
+      var v = state.scores[f.id+'|'+o.id]; if(v===undefined) v = 3;
+      t += clampW(f.weight) * clampS(v);
+    });
+    return {id:o.id, name:o.name, total:t};
+  });
+  var maxTotal = totals.reduce(function(m,x){ return Math.max(m, x.total); }, 0);
+  var winners = totals.filter(function(x){ return x.total === maxTotal && maxTotal > 0; });
+  var winId = winners.length === 1 ? winners[0].id : null;
+
+  totals.forEach(function(x){
+    var foot = matrixEl.querySelector('[data-ofoot="'+x.id+'"]');
+    if(foot){
+      var pct = maxPossible ? Math.round(x.total / maxPossible * 100) : 0;
+      foot.innerHTML = Math.round(x.total) + '<small>得分率 ' + pct + '%</small>';
+      foot.classList.toggle('win', x.id === winId);
+    }
+    var head = matrixEl.querySelector('[data-ohead="'+x.id+'"]');
+    if(head) head.classList.toggle('win', x.id === winId);
+  });
+
+  var sorted = totals.slice().sort(function(a,b){ return b.total - a.total; });
+  barsEl.innerHTML = sorted.map(function(x){
+    var w = maxTotal ? Math.round(x.total / maxTotal * 100) : 0;
+    var isWin = x.id === winId;
+    return '<div class="bar-row"><div class="bar-name" title="'+esc(x.name)+'">'+esc(x.name)+'</div>'
+      + '<div class="bar-track"><div class="bar-fill'+(isWin?' win':'')+'" style="width:'+w+'%"></div></div>'
+      + '<div class="bar-val">'+Math.round(x.total)+'</div></div>';
+  }).join('');
+
+  if(winId){
+    var gap = Math.round(sorted[0].total - (sorted[1] ? sorted[1].total : 0));
+    var second = sorted[1] ? '，领先第二名 ' + gap + ' 分' : '';
+    verdictEl.innerHTML = '当前最优：<b>' + esc(sorted[0].name) + '</b>' + second + '。';
+  } else if(maxTotal === 0){
+    verdictEl.textContent = '把权重和评分填上后，这里会给出结果。';
+  } else {
+    verdictEl.innerHTML = '<b>打平</b>了，再细调权重或评分看看。';
+  }
+}
+
+matrixEl.addEventListener('input', function(e){
+  var t = e.target, k = t.dataset.k;
+  if(k === 'oname'){
+    var o = state.options.find(function(x){ return x.id === t.dataset.oid; }); if(o) o.name = t.value;
+  } else if(k === 'fname'){
+    var f = state.factors.find(function(x){ return x.id === t.dataset.fid; }); if(f) f.name = t.value;
+  } else if(k === 'fweight'){
+    var f2 = state.factors.find(function(x){ return x.id === t.dataset.fid; }); if(f2) f2.weight = +t.value;
+  } else if(k === 'score'){
+    state.scores[t.dataset.key] = +t.value;
+  } else { return; }
+  save(); recompute();
+});
+
+matrixEl.addEventListener('click', function(e){
+  var btn = e.target.closest('[data-act]'); if(!btn) return;
+  if(btn.dataset.act === 'delFactor'){
+    state.factors = state.factors.filter(function(f){ return f.id !== btn.dataset.fid; });
+  } else if(btn.dataset.act === 'delOption'){
+    state.options = state.options.filter(function(o){ return o.id !== btn.dataset.oid; });
+  }
+  save(); renderMatrix();
+});
+
+titleEl.addEventListener('input', function(){ state.title = titleEl.value; save(); });
+
+document.getElementById('addFactor').addEventListener('click', function(){
+  state.factors.push({id:uid(), name:'新因素', weight:5});
+  save(); renderMatrix();
+});
+document.getElementById('addOption').addEventListener('click', function(){
+  var o = {id:uid(), name:'新选项'};
+  state.options.push(o);
+  state.factors.forEach(function(f){ state.scores[f.id+'|'+o.id] = 3; });
+  save(); renderMatrix();
+});
+document.getElementById('resetBtn').addEventListener('click', function(){
+  if(confirm('确定恢复成示例数据？当前内容会被覆盖。')){ state = seed(); save(); renderMatrix(); }
+});
+document.getElementById('exportBtn').addEventListener('click', function(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (state.title || 'decision-matrix') + '.json';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(a.href);
+});
+document.getElementById('importBtn').addEventListener('click', function(){
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', function(e){
+  var file = e.target.files[0]; if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var data = JSON.parse(reader.result);
+      if(data && data.factors && data.options){
+        state = {title:data.title || '决策表', factors:data.factors, options:data.options, scores:data.scores || {}};
+        save(); renderMatrix();
+      } else { alert('文件格式不对，需要包含 factors 和 options。'); }
+    }catch(err){ alert('读取失败：不是有效的 JSON 文件。'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+renderMatrix();
+</script>
+</body>
+</html>
